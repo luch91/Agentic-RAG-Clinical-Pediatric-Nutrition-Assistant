@@ -22,8 +22,9 @@ logs/
 vectorstore/
 data/
 cache/
-machine_learning/data/
-machine_learning/models/
+
+# ML artifacts / notebooks
+machine_learning/
 
 # UI build artifacts
 ui/node_modules/
