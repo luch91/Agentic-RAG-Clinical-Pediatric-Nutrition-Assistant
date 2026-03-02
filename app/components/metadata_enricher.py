@@ -179,6 +179,147 @@ SHAW_THERAPY_AREA = {
     19: "epilepsy"
 }
 
+# ============================================================================
+# OXFORD HANDBOOK (2012) - Chapter Tags
+# ============================================================================
+
+OXFORD_CONDITION_TAGS = {
+    22: ["type1_diabetes", "t1d", "carbohydrate_management", "insulin"],
+    26: ["gi_disorders", "ibd", "gerd", "coeliac", "crohns", "ulcerative_colitis"],
+    29: ["kidney_disease", "renal", "ckd", "chronic_kidney_disease"],
+    30: ["cystic_fibrosis", "cf", "malabsorption"],
+    33: ["epilepsy", "seizures", "ketogenic_diet"],
+    36: ["inborn_errors_metabolism", "iem", "pku", "msud", "galactosemia"],
+    37: ["food_allergy", "cows_milk_allergy", "egg_allergy", "anaphylaxis"],
+}
+
+OXFORD_AGE_RELEVANCE = {
+    22: ["6-12y", "13-18y"],
+    26: ["all_ages"],
+    29: ["all_ages"],
+    30: ["all_ages"],
+    33: ["3-5y", "6-12y", "13-18y"],
+    36: ["0-2y", "3-5y", "6-12y", "13-18y"],
+    37: ["0-2y", "3-5y", "6-12y", "13-18y"],
+}
+
+OXFORD_THERAPY_AREA = {
+    22: "t1d",
+    26: "gi_disorders",
+    29: "ckd",
+    30: "cf",
+    33: "epilepsy",
+    36: "iem",
+    37: "food_allergy",
+}
+
+# ============================================================================
+# CLINICAL NUTRITION (2013) - Chapter Tags
+# ============================================================================
+
+CLINICAL_NUTRITION_CONDITION_TAGS = {
+    1: ["clinical_nutrition_principles"],
+    2: ["nutritional_screening", "assessment", "anthropometry"],
+    3: ["water", "electrolytes"],
+    4: ["overnutrition", "obesity"],
+    5: ["undernutrition", "malnutrition"],
+    6: ["metabolic_disorders"],
+    7: ["eating_disorders"],
+    8: ["adverse_reactions", "food_allergy", "intolerance"],
+    9: ["nutrition_support", "enteral_feeding", "parenteral_nutrition"],
+    10: ["ethics", "clinical_governance"],
+    11: ["gi_disorders"],
+    12: ["liver_disease"],
+    13: ["diabetes", "pancreatitis", "pancreas"],
+    14: ["kidney_disease", "ckd", "renal"],
+    15: ["hematology", "transplant", "cancer"],
+    16: ["lung_disease"],
+    17: ["immune_inflammatory", "inflammation"],
+    18: ["cardiac", "heart_disease"],
+    19: ["bone_health", "skeletal_disease"],
+    20: ["surgery", "trauma"],
+    21: ["infectious_disease"],
+    22: ["cancer", "oncology"],
+    23: ["paediatric_nutrition"],
+    24: ["cystic_fibrosis", "cf"],
+    25: ["case_studies"],
+}
+
+CLINICAL_NUTRITION_AGE_RELEVANCE = {
+    1: ["all_ages"],
+    2: ["all_ages"],
+    3: ["all_ages"],
+    4: ["all_ages"],
+    5: ["all_ages"],
+    6: ["all_ages"],
+    7: ["all_ages"],
+    8: ["all_ages"],
+    9: ["all_ages"],
+    10: ["all_ages"],
+    11: ["all_ages"],
+    12: ["all_ages"],
+    13: ["all_ages"],
+    14: ["all_ages"],
+    15: ["all_ages"],
+    16: ["all_ages"],
+    17: ["all_ages"],
+    18: ["all_ages"],
+    19: ["all_ages"],
+    20: ["all_ages"],
+    21: ["all_ages"],
+    22: ["all_ages"],
+    23: ["pediatric"],
+    24: ["all_ages"],
+    25: ["all_ages"],
+}
+
+CLINICAL_NUTRITION_THERAPY_AREA = {
+    11: "gi_disorders",
+    13: "t1d",
+    14: "ckd",
+    23: "general",
+    24: "cf",
+}
+
+# ============================================================================
+# VITAMINS & MINERALS REQUIREMENTS - Chapter Tags
+# ============================================================================
+
+VIT_MIN_CONDITION_TAGS = {
+    1: ["nutrient_requirements", "definitions", "rni", "ear", "rda", "ai", "ul"],
+    2: ["vitamin_a"],
+    3: ["vitamin_d"],
+    4: ["calcium"],
+    5: ["vitamin_e"],
+    6: ["vitamin_k"],
+    7: ["vitamin_c"],
+    8: ["antioxidants"],
+    9: ["b_complex", "thiamine", "riboflavin", "niacin", "b6", "pantothenic_acid", "biotin"],
+    10: ["selenium"],
+    11: ["magnesium"],
+    12: ["zinc"],
+    13: ["iron"],
+    14: ["vitamin_b12"],
+    15: ["folate"],
+    16: ["iodine"],
+    17: ["food_sources", "dietary_diversity"],
+    18: ["minerals", "recommended_intakes"],
+}
+
+VIT_MIN_AGE_RELEVANCE = {
+    **{i: ["all_ages", "pediatric"] for i in range(1, 19)}
+}
+
+VIT_MIN_THERAPY_AREA = {
+    2: ["food_allergy", "gi_disorders"],
+    3: ["ckd", "epilepsy"],
+    4: ["ckd"],
+    7: ["gi_disorders"],
+    12: ["cf", "gi_disorders"],
+    13: ["preterm", "ckd"],
+    15: ["epilepsy"],
+}
+
 
 # ============================================================================
 # PRETERM NEONATE (2013) - Chapter Tags
@@ -448,6 +589,24 @@ def enrich_chapter_metadata(doc: Document, doc_type: str) -> Document:
         therapy = BIOCHEM_THERAPY_AREA.get(section_num)
         if therapy:
             therapy_area = [therapy]
+    elif doc_type == "oxford_handbook":
+        condition_tags = OXFORD_CONDITION_TAGS.get(chapter_num, [])
+        age_relevance = OXFORD_AGE_RELEVANCE.get(chapter_num, [])
+        therapy = OXFORD_THERAPY_AREA.get(chapter_num)
+        if therapy:
+            therapy_area = [therapy]
+    elif doc_type == "clinical_nutrition_2013":
+        condition_tags = CLINICAL_NUTRITION_CONDITION_TAGS.get(chapter_num, [])
+        age_relevance = CLINICAL_NUTRITION_AGE_RELEVANCE.get(chapter_num, [])
+        therapy = CLINICAL_NUTRITION_THERAPY_AREA.get(chapter_num)
+        if therapy:
+            therapy_area = [therapy]
+    elif doc_type == "vitamin_mineral_requirements":
+        condition_tags = VIT_MIN_CONDITION_TAGS.get(chapter_num, [])
+        age_relevance = VIT_MIN_AGE_RELEVANCE.get(chapter_num, [])
+        therapy = VIT_MIN_THERAPY_AREA.get(chapter_num)
+        if therapy:
+            therapy_area = therapy if isinstance(therapy, list) else [therapy]
 
     # Add enriched metadata
     doc.metadata["condition_tags"] = condition_tags
@@ -505,6 +664,12 @@ def get_relevant_chapters_for_condition(condition: str, doc_type: str = "shaw_20
         tag_map = DRUG_NUTRIENT_CONDITION_TAGS
     elif doc_type == "biochemistry":
         tag_map = BIOCHEM_CONDITION_TAGS
+    elif doc_type == "oxford_handbook":
+        tag_map = OXFORD_CONDITION_TAGS
+    elif doc_type == "clinical_nutrition_2013":
+        tag_map = CLINICAL_NUTRITION_CONDITION_TAGS
+    elif doc_type == "vitamin_mineral_requirements":
+        tag_map = VIT_MIN_CONDITION_TAGS
     else:
         return []
 
@@ -559,7 +724,7 @@ def _classify_document_type(doc_type: str, chapter_num: any, section_num: any) -
     Returns:
         Document type category for therapy flow routing
     """
-    if doc_type in ["shaw_2020", "preterm_2013"]:
+    if doc_type in ["shaw_2020", "preterm_2013", "oxford_handbook", "clinical_nutrition_2013"]:
         return "therapy_primary"
 
     elif doc_type == "biochemistry":
@@ -568,7 +733,7 @@ def _classify_document_type(doc_type: str, chapter_num: any, section_num: any) -
     elif doc_type == "drug_nutrient":
         return "drug_nutrient"
 
-    elif doc_type == "dri":
+    elif doc_type in ["dri", "vitamin_mineral_requirements"]:
         return "dri"
 
     elif "fct" in doc_type.lower() or "food composition" in doc_type.lower():

@@ -40,6 +40,7 @@ from app.components.llm_response_manager import LLMResponseManager
 from app.components.citation_manager import CitationManager
 from app.components.profile_summary_card import ProfileSummaryCard
 from app.components.therapy_report_renderer import render_therapy_report
+from app.components.recommendation_report_renderer import render_recommendation_report
 
 # Vector Store (if available)
 try:
@@ -74,6 +75,7 @@ __all__ = [
     'CitationManager',
     'ProfileSummaryCard',
     'render_therapy_report',
+    'render_recommendation_report',
 
     # Vector Store
     'load_vector_store',

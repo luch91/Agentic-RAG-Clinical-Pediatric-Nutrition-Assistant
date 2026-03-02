@@ -84,6 +84,8 @@ def test_recommendation_response_no_baseline_ok():
     }
     out = agent.run(context)
     assert out.get("response", {}).get("status") == "ok"
+    payload = out.get("response", {}).get("payload", {})
+    assert payload.get("report", {}).get("schema_version") == "recommendation_report_v1"
 
 
 def test_general_response_agent_snippets():
@@ -123,3 +125,20 @@ def test_therapy_report_renderer_basic():
     assert report["adjustment_table"][0]["adjusted"] == 50
     assert report["schema_version"] == "therapy_report_v1"
     assert report["sections"][0]["id"] == "patient_summary"
+
+
+def test_pediatric_gate_blocks_adult():
+    module_path = Path(__file__).resolve().parents[1] / "app" / "components" / "llm_response_manager.py"
+    spec = importlib.util.spec_from_file_location("llm_response_manager", module_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    mgr = module.LLMResponseManager.__new__(module.LLMResponseManager)
+    # minimal stubs to satisfy _pediatric_gate
+    mgr.default_session_id = "default"
+    mgr._set_state = lambda *a, **k: None
+    mgr._build_compliance_block = lambda *a, **k: {}
+    mgr._handle_general = lambda *a, **k: {"status": "ok", "payload": {}}
+    mgr._get_session = lambda sid: {"slots": {}}
+    session = {"slots": {"age": 30}}
+    out = module.LLMResponseManager._pediatric_gate(mgr, session, "therapy")
+    assert out and out.get("status") == "out_of_scope"

@@ -107,6 +107,81 @@ SHAW_TOC = {
     31: {"title": "Emergency Regimens for Inherited Metabolic Disorders", "pages": (673, 700), "authors": ["Marjorie Dixon"]},
 }
 
+# Oxford Handbook of Nutrition and Dietetics (2012)
+OXFORD_TOC = {
+    22: {"title": "Type 1 Diabetes", "pages": (441, 464), "authors": []},
+    26: {"title": "GI Disorders", "pages": (561, 610), "authors": []},
+    29: {"title": "Chronic Kidney Disease", "pages": (631, 657), "authors": []},
+    30: {"title": "Cystic Fibrosis", "pages": (657, 662), "authors": []},
+    33: {"title": "Epilepsy", "pages": (698, 700), "authors": []},
+    36: {"title": "Inherited Metabolic Disorders (PKU/MSUD/Galactosemia)", "pages": (719, 728), "authors": []},
+    37: {"title": "Food Allergy", "pages": (729, 736), "authors": []},
+}
+
+# Clinical Nutrition: The Nutrition Society Textbook Series (2013)
+_CLINICAL_NUTRITION_STARTS = [
+    (1, "Principles of Clinical Nutrition: Contrasting the Practice of Nutrition in Health and Disease", 1),
+    (2, "Nutritional Screening and Assessment", 15),
+    (3, "Water and Electrolytes", 27),
+    (4, "Over-nutrition", 47),
+    (5, "Under-nutrition", 81),
+    (6, "Metabolic Disorders", 97),
+    (7, "Eating Disorders", 108),
+    (8, "Adverse Reactions to Foods", 123),
+    (9, "Nutritional Support", 140),
+    (10, "Ethics and Nutrition", 161),
+    (11, "The Gastrointestinal Tract", 176),
+    (12, "Nutrition in Liver Disease", 193),
+    (13, "Nutrition and the Pancreas", 208),
+    (14, "The Kidney", 230),
+    (15, "Nutritional and Metabolic Support in Haematological Malignancies and Haematopoietic Stem-cell Transplantation", 253),
+    (16, "The Lung", 266),
+    (17, "Nutrition and Immune and Inflammatory Systems", 276),
+    (18, "The Heart and Blood Vessels", 300),
+    (19, "Nutritional Aspects of Disease Affecting the Skeleton", 327),
+    (20, "Nutrition in Surgery and Trauma", 350),
+    (21, "Infectious Diseases", 363),
+    (22, "Nutritional Support in Patients with Cancer", 385),
+    (23, "Paediatric Nutrition", 420),
+    (24, "Cystic Fibrosis", 477),
+    (25, "Illustrative Cases", 492),
+]
+
+# Vitamins and Mineral Requirements in Human Nutrition
+_VIT_MIN_STARTS = [
+    (1, "Concepts, definitions and approaches used to define nutritional needs and recommendations", 1),
+    (2, "Vitamin A", 17),
+    (3, "Vitamin D", 45),
+    (4, "Calcium", 59),
+    (5, "Vitamin E", 94),
+    (6, "Vitamin K", 108),
+    (7, "Vitamin C", 130),
+    (8, "Dietary antioxidants", 145),
+    (9, "Thiamine, riboflavin, niacin, vitamin B6, pantothenic acid, and biotin", 164),
+    (10, "Selenium", 194),
+    (11, "Magnesium", 217),
+    (12, "Zinc", 230),
+    (13, "Iron", 246),
+    (14, "Vitamin B12", 279),
+    (15, "Folate and folic acid", 289),
+    (16, "Iodine", 303),
+    (17, "Food as a source of nutrients", 318),
+    (18, "Annex 1: Recommended nutrient intakes — minerals", 338),
+]
+
+
+def _build_toc_from_starts(starts):
+    toc = {}
+    for idx, (ch_num, title, start) in enumerate(starts):
+        next_start = starts[idx + 1][2] if idx + 1 < len(starts) else None
+        end = (next_start - 1) if next_start else None
+        toc[ch_num] = {"title": title, "pages": (start, end), "authors": []}
+    return toc
+
+
+CLINICAL_NUTRITION_TOC = _build_toc_from_starts(_CLINICAL_NUTRITION_STARTS)
+VITAMIN_MINERAL_TOC = _build_toc_from_starts(_VIT_MIN_STARTS)
+
 # Preterm Neonate (2013) - Nutrition for the Preterm Neonate
 PRETERM_TOC = {
     1: {"title": "Developmental Physiology of the Gastrointestinal Tract and Feed Intolerance", "pages": (3, 26), "authors": ["Sanjay Patole"]},
@@ -225,6 +300,9 @@ def extract_chapters_from_pdf(file_path: str, doc_type: str) -> List[Document]:
     toc_map = {
         "dri": ("DRI2006", "Dietary Reference Intakes: Essential Guide to Nutrient Requirements", DRI_TOC),
         "shaw_2020": ("Shaw2020", "Clinical Paediatric Dietetics, 5th ed.", SHAW_TOC),
+        "oxford_handbook": ("OxfordHandbook2012", "Oxford Handbook of Nutrition and Dietetics (2012, Oxford University Press)", OXFORD_TOC),
+        "clinical_nutrition_2013": ("ClinicalNutrition2013", "Clinical Nutrition: The Nutrition Society Textbook Series (2013, Wiley-Blackwell)", CLINICAL_NUTRITION_TOC),
+        "vitamin_mineral_requirements": ("VitMinRequirements", "Vitamins and Mineral Requirements in Human Nutrition", VITAMIN_MINERAL_TOC),
         "preterm_2013": ("PretermNeonate2013", "Nutrition for the Preterm Neonate: A Clinical Perspective", PRETERM_TOC),
         "drug_nutrient": ("DrugNutrient2024", "Handbook of Drug-Nutrient Interactions, 3rd ed.", DRUG_NUTRIENT_TOC),
         "biochemistry": ("IntegrativeBiochem2022", "Integrative Human Biochemistry", BIOCHEM_TOC),
@@ -256,10 +334,14 @@ def extract_chapters_from_pdf(file_path: str, doc_type: str) -> List[Document]:
     for chapter_key, chapter_info in toc.items():
         chapter_num = chapter_key  # Keep as int or float for section numbers
         page_start, page_end = chapter_info["pages"]
+        if page_end is None:
+            page_end = len(all_pages)
+        if page_end > len(all_pages):
+            page_end = len(all_pages)
 
         # Validate page range
-        if page_start < 1 or page_end > len(all_pages):
-            logger.warning(f"Invalid page range for chapter {chapter_num}: ({page_start}, {page_end}) vs {len(all_pages)} pages")
+        if page_start < 1 or page_start > len(all_pages):
+            logger.warning(f"Invalid page start for chapter {chapter_num}: {page_start} vs {len(all_pages)} pages")
             continue
 
         # Extract pages for this chapter (0-indexed)
@@ -315,7 +397,7 @@ def get_toc_for_document(doc_type: str) -> Dict[Any, Dict[str, Any]]:
     Useful for debugging and introspection.
 
     Args:
-        doc_type: One of ["dri", "shaw_2020", "preterm_2013", "drug_nutrient", "biochemistry"]
+        doc_type: One of ["dri", "shaw_2020", "oxford_handbook", "clinical_nutrition_2013", "vitamin_mineral_requirements", "preterm_2013", "drug_nutrient", "biochemistry"]
 
     Returns:
         Dictionary mapping chapter numbers to chapter info
@@ -323,6 +405,9 @@ def get_toc_for_document(doc_type: str) -> Dict[Any, Dict[str, Any]]:
     toc_map = {
         "dri": DRI_TOC,
         "shaw_2020": SHAW_TOC,
+        "oxford_handbook": OXFORD_TOC,
+        "clinical_nutrition_2013": CLINICAL_NUTRITION_TOC,
+        "vitamin_mineral_requirements": VITAMIN_MINERAL_TOC,
         "preterm_2013": PRETERM_TOC,
         "drug_nutrient": DRUG_NUTRIENT_TOC,
         "biochemistry": BIOCHEM_TOC,

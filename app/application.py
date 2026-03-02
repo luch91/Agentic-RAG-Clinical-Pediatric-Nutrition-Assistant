@@ -1,5 +1,6 @@
 # app/application.py
 import os
+import sys
 import uuid
 import json
 import datetime
@@ -9,6 +10,10 @@ from pathlib import Path
 from typing import Dict, Any
 from flask import Flask, request, jsonify, send_from_directory, Response
 from flask_cors import CORS
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.common.logger import get_logger
 from app.components.llm_response_manager import LLMResponseManager

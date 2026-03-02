@@ -35,8 +35,21 @@ from app.components.meal_plan_generator import MealPlanGenerator
 from app.components.citation_manager import CitationManager
 from app.components.profile_summary_card import ProfileSummaryCard
 from app.components.intent_manager import IntentManager
-from app.components.agents.pipeline_router import get_pipeline
-from app.components.agents.supervisor import Supervisor
+try:
+    from app.components.agents.pipeline_router import get_pipeline
+    from app.components.agents.supervisor import Supervisor
+except Exception:
+    from importlib import util as _import_util
+    from pathlib import Path as _Path
+    _base = _Path(__file__).resolve().parent / "agents"
+    _pipe_spec = _import_util.spec_from_file_location("pipeline_router", _base / "pipeline_router.py")
+    _pipe_module = _import_util.module_from_spec(_pipe_spec)
+    _pipe_spec.loader.exec_module(_pipe_module)
+    get_pipeline = _pipe_module.get_pipeline
+    _sup_spec = _import_util.spec_from_file_location("supervisor", _base / "supervisor.py")
+    _sup_module = _import_util.module_from_spec(_sup_spec)
+    _sup_spec.loader.exec_module(_sup_module)
+    Supervisor = _sup_module.Supervisor
 from app.components.api_models import get_llm_client
 
 logger = logging.getLogger(__name__)
@@ -236,6 +249,38 @@ class LLMResponseManager:
     def _set_state(self, session: Dict[str, Any], state: str):
         """Set deterministic session state for multi-turn orchestration."""
         session["state"] = state
+
+    def _pediatric_gate(self, session: Dict[str, Any], intent: str) -> Optional[Dict[str, Any]]:
+        """
+        Enforce pediatric-only scope. If age is adult, downgrade to general education.
+        Returns a response dict if gating is triggered; otherwise None.
+        """
+        slots = session.get("slots", {})
+        age = slots.get("age")
+        if age is None:
+            return None
+        try:
+            age_val = float(age)
+        except Exception:
+            return None
+        if age_val >= 18:
+            msg = {
+                "status": "out_of_scope",
+                "reason": "adult_age_detected",
+                "message": (
+                    "Nutri-Intel is strictly for pediatric patients (under 18). "
+                    "I can provide general educational nutrition information, but not personalized guidance."
+                )
+            }
+            self._set_state(session, "general")
+            session["last_query_info"] = {"label": "general", "original_label": intent}
+            session["pipeline"] = get_pipeline("general")
+            # Provide a safe general response without clinical personalization
+            general = self._handle_general(self.default_session_id, "general pediatric nutrition education", session, {"label": "general"})
+            msg["general_payload"] = general
+            msg["compliance"] = self._build_compliance_block(session, "general", downgrade_reason="adult_age_detected")
+            return msg
+        return None
 
     # -------------------------
     # Step 1: classify query
@@ -613,6 +658,11 @@ class LLMResponseManager:
         session["last_raw_query"] = user_query  # CRITICAL: Store for re-run after followup
         session["pipeline"] = get_pipeline(label)
 
+        # Pediatric-only gate (all intents)
+        pediatric_block = self._pediatric_gate(session, label)
+        if pediatric_block:
+            return pediatric_block
+
         # Respect user-selected mode overrides
         mode = session.get("clarifications", {}).get("mode")
         if mode == "general_info_first" and label == "therapy":
@@ -900,8 +950,11 @@ class LLMResponseManager:
                         "I will provide DRI-based recommendations instead. "
                     )
                 }
-                # proceed with recommendation flow
-                rec = self._handle_recommendation(session_id, query, session, query_info)
+                # proceed with recommendation flow (force label override)
+                session["last_query_info"] = {**query_info, "label": "recommendation"}
+                session["pipeline"] = get_pipeline("recommendation")
+                self._set_state(session, "recommendation")
+                rec = self._handle_recommendation(session_id, query, session, {**query_info, "label": "recommendation"})
                 msg["recommendation_payload"] = rec
                 msg["compliance"] = self._build_compliance_block(session, "recommendation", downgrade_reason="unsupported_condition")
                 return msg
@@ -937,7 +990,10 @@ class LLMResponseManager:
                     "I will provide general dietary recommendations instead."
                 )
             }
-            rec = self._handle_recommendation(session_id, query, session, query_info)
+            session["last_query_info"] = {**query_info, "label": "recommendation"}
+            session["pipeline"] = get_pipeline("recommendation")
+            self._set_state(session, "recommendation")
+            rec = self._handle_recommendation(session_id, query, session, {**query_info, "label": "recommendation"})
             msg["recommendation_payload"] = rec
             msg["compliance"] = self._build_compliance_block(session, "recommendation", downgrade_reason="missing_required_slots")
             self._set_state(session, "recommendation")
@@ -985,7 +1041,10 @@ class LLMResponseManager:
                 )
             }
             # Downgrade to recommendation flow
-            rec = self._handle_recommendation(session_id, query, session, query_info)
+            session["last_query_info"] = {**query_info, "label": "recommendation"}
+            session["pipeline"] = get_pipeline("recommendation")
+            self._set_state(session, "recommendation")
+            rec = self._handle_recommendation(session_id, query, session, {**query_info, "label": "recommendation"})
             msg["recommendation_payload"] = rec
             msg["compliance"] = self._build_compliance_block(session, "recommendation", downgrade_reason=msg["reason"])
             return msg

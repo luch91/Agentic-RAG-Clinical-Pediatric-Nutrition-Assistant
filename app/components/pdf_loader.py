@@ -1,6 +1,9 @@
 import os
+import sys
 import pickle
 import re
+import gc
+from pathlib import Path
 from typing import List, Dict, Any
 from langchain.docstore.document import Document
 from langchain.text_splitter import RecursiveCharacterTextSplitter
@@ -9,10 +12,14 @@ from ebooklib import epub
 from bs4 import BeautifulSoup
 from pdf2image import convert_from_path
 import pytesseract
-import gc
+from tqdm import tqdm
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 from app.common.logger import get_logger
 from app.config.config import DATA_PATH, CHUNK_SIZE, CHUNK_OVERLAP
-from tqdm import tqdm
 from app.components.chapter_extractor import extract_chapters_from_pdf
 from app.components.metadata_enricher import enrich_documents
 
@@ -161,6 +168,18 @@ def detect_document_type(filename: str) -> str:
     if any(keyword in filename_lower for keyword in ["biochemistry", "integrative human", "biochem"]):
         return "biochemistry"
 
+    # Oxford Handbook of Nutrition and Dietetics
+    if "oxford" in filename_lower and "nutrition" in filename_lower and "dietetics" in filename_lower:
+        return "oxford_handbook"
+
+    # Clinical Nutrition: The Nutrition Society Textbook Series
+    if "nutrition society" in filename_lower or ("clinical nutrition" in filename_lower and "textbook" in filename_lower):
+        return "clinical_nutrition_2013"
+
+    # Vitamins and Mineral Requirements in Human Nutrition
+    if "vitamin" in filename_lower and "mineral requirements" in filename_lower and "human nutrition" in filename_lower:
+        return "vitamin_mineral_requirements"
+
     # WHO Vitamins and Minerals Requirements
     if any(keyword in filename_lower for keyword in ["vitamin", "mineral"]) and any(kw in filename_lower for kw in ["requirement", "who", "fao"]):
         return "who_nutrients"
@@ -206,7 +225,7 @@ def load_pdf_files(file_paths: List[str] = None) -> List[Document]:
         logger.info(f"🔍 Detected document type: {doc_type}")
 
         # Route to chapter-aware extraction for clinical texts and DRI
-        if doc_type in ["dri", "shaw_2020", "preterm_2013", "drug_nutrient", "biochemistry"]:
+        if doc_type in ["dri", "shaw_2020", "oxford_handbook", "clinical_nutrition_2013", "vitamin_mineral_requirements", "preterm_2013", "drug_nutrient", "biochemistry"]:
             try:
                 logger.info(f"📚 Using chapter-aware extraction for {filename}")
                 chapter_docs = extract_chapters_from_pdf(file_path, doc_type)

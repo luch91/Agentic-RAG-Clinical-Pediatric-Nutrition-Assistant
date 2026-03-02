@@ -4,12 +4,17 @@ from pathlib import Path
 
 try:
     from .base import Agent
+    from app.components.recommendation_report_renderer import render_recommendation_report
 except Exception:
     base_path = Path(__file__).resolve().parent
     base_spec = importlib.util.spec_from_file_location("agents_base", base_path / "base.py")
     base_module = importlib.util.module_from_spec(base_spec)
     base_spec.loader.exec_module(base_module)
     Agent = base_module.Agent
+    renderer_spec = importlib.util.spec_from_file_location("recommendation_report_renderer", base_path.parent / "recommendation_report_renderer.py")
+    renderer_module = importlib.util.module_from_spec(renderer_spec)
+    renderer_spec.loader.exec_module(renderer_module)
+    render_recommendation_report = renderer_module.render_recommendation_report
 
 
 class RecommendationResponseAgent(Agent):
@@ -46,4 +51,5 @@ class RecommendationResponseAgent(Agent):
             "compliance": llm._build_compliance_block(session, "recommendation"),
         }
 
+        payload["report"] = render_recommendation_report(payload, session)
         return {"response": {"status": "ok", "payload": payload}}

@@ -143,6 +143,9 @@ function Stepper({ status }) {
 function ChatMessage({ msg, index, onTabChange, activeTab }) {
   const isAssistant = msg.role === "assistant";
   const report = msg.payload?.report;
+  const downgradedReport = msg.payload?.recommendation_payload?.payload?.report;
+  const reportToRender = report || downgradedReport;
+  const shouldShowTabs = Boolean(reportToRender);
   return (
     <div className={`msg ${isAssistant ? "assistant" : "user"}`}>
       <div className="msg-header">
@@ -150,10 +153,10 @@ function ChatMessage({ msg, index, onTabChange, activeTab }) {
         <div className="time">{formatTime(msg.timestamp)}</div>
       </div>
       <div className="msg-body">{msg.text}</div>
-      {isAssistant && report && (
+      {isAssistant && shouldShowTabs && (
         <div className="tabs">
           <div className="tablist">
-            {["Narrative", "Structured Report", "Evidence"].map((label, i) => (
+            {["Narrative", "Details", "Evidence"].map((label, i) => (
               <button
                 key={label}
                 className={activeTab === i ? "tab active" : "tab"}
@@ -172,7 +175,7 @@ function ChatMessage({ msg, index, onTabChange, activeTab }) {
             )}
             {activeTab === 1 && (
               <div className="report">
-                {report.sections?.map((section) => (
+                {reportToRender.sections?.map((section) => (
                   <div className="section" key={section.id}>
                     <div className="section-title">{section.title}</div>
                     <SectionRenderer section={section} />
@@ -181,7 +184,10 @@ function ChatMessage({ msg, index, onTabChange, activeTab }) {
               </div>
             )}
             {activeTab === 2 && (
-              <EvidencePanel citations={report.citations} coverage={report.evidence_coverage} />
+              <EvidencePanel
+                citations={reportToRender?.citations || msg.payload?.citations}
+                coverage={reportToRender?.evidence_coverage}
+              />
             )}
           </div>
         </div>
@@ -275,10 +281,10 @@ export default function App() {
       <div className="bg-glow"></div>
       <header className="topbar">
         <div className="brand">
-          <div className="brand-mark">CPN</div>
+          <div className="brand-mark">NI</div>
           <div>
-            <div className="brand-title">Clinical Pediatric Nutrition Assistant</div>
-            <div className="brand-sub">Agentic RAG Studio</div>
+            <div className="brand-title">Nutri-Intel</div>
+            <div className="brand-sub">AI‑powered pediatric clinical nutrition, grounded in evidence</div>
           </div>
         </div>
         <div className="session">
@@ -363,6 +369,26 @@ export default function App() {
               })}
               <div className="coverage-note">Updates after the first evidence-backed response.</div>
             </div>
+          </div>
+
+          <div className="panel">
+            <div className="panel-title">Sources</div>
+            {activeReport?.citations ? (
+              <div className="sources">
+                {Object.entries(activeReport.citations).map(([group, items]) => (
+                  <div className="sources-group" key={group}>
+                    <div className="sources-title">{group}</div>
+                    <ul className="list">
+                      {(items || []).map((item, idx) => (
+                        <li key={idx}>{typeof item === "string" ? item : JSON.stringify(item)}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="empty">No citations available yet.</div>
+            )}
           </div>
         </aside>
       </main>

@@ -1,11 +1,14 @@
 # app/config/config.py
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
 # ====================================================
 # Load Environment Variables - MUST BE FIRST
+# Always load this repo's .env, even if the shell has stale values.
 # ====================================================
-load_dotenv()
+ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
+load_dotenv(dotenv_path=ENV_PATH, override=True)
 
 # ====================================================
 # API KEYS - MUST BE DEFINED AT MODULE LEVEL
@@ -57,10 +60,23 @@ def initialize_paths(project_root=None):
     
     # Use provided project root or determine it
     if project_root is None:
-        # __file__ points to .../NUTRITION RAG CHATBOT/app/config/config.py
-        CONFIG_DIR = os.path.dirname(os.path.abspath(__file__))
-        APP_DIR = os.path.dirname(CONFIG_DIR)
-        BASE_DIR = os.path.dirname(APP_DIR)
+        # Allow explicit override from environment
+        env_root = os.getenv("PROJECT_ROOT")
+        if env_root:
+            BASE_DIR = os.path.abspath(env_root)
+            APP_DIR = os.path.join(BASE_DIR, 'app')
+            CONFIG_DIR = os.path.join(APP_DIR, 'config')
+        else:
+            # Prefer current working directory if it looks like the project root
+            cwd = os.getcwd()
+            if os.path.isdir(os.path.join(cwd, "app")) and os.path.isdir(os.path.join(cwd, "data")):
+                BASE_DIR = cwd
+                APP_DIR = os.path.join(BASE_DIR, 'app')
+                CONFIG_DIR = os.path.join(APP_DIR, 'config')
+            else:
+                CONFIG_DIR = os.path.dirname(os.path.abspath(__file__))
+                APP_DIR = os.path.dirname(CONFIG_DIR)
+                BASE_DIR = os.path.dirname(APP_DIR)
     else:
         BASE_DIR = os.path.abspath(project_root)
         APP_DIR = os.path.join(BASE_DIR, 'app')

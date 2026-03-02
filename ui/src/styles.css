@@ -129,16 +129,19 @@ body {
   border-radius: 14px;
   background: var(--bg-alt);
   animation: fadeIn 0.35s ease;
+  max-width: 86%;
 }
 
 .msg.assistant {
   background: #f4fbf8;
   border: 1px solid #d6efe8;
+  align-self: flex-start;
 }
 
 .msg.user {
   background: #fff3ec;
   border: 1px solid #f3d9ca;
+  align-self: flex-end;
 }
 
 .msg-header {
@@ -280,6 +283,17 @@ body {
 .mapping {
   display: grid;
   gap: 10px;
+}
+
+.sources {
+  display: grid;
+  gap: 12px;
+}
+
+.sources-title {
+  font-weight: 700;
+  color: var(--accent-3);
+  margin-bottom: 6px;
 }
 
 .mapping-row {
